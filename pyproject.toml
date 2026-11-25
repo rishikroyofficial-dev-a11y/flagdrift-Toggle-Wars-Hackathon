@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flagdrift"
+version = "0.1.0"
+description = "Find feature flags that differ between Flagsmith environments"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["requests>=2.31", "rich>=13"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+flagdrift = "flagdrift.cli:main"
+
+[tool.setuptools]
+packages = ["flagdrift"]
