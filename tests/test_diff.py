@@ -46,3 +46,15 @@ def test_build_skips_overrides_and_resolves_names():
     ]
     flags = build_environment_flags(states, {1: "checkout", 2: "banner"})
     assert flags == {"checkout": FlagValue(True, "x"), "inline": FlagValue(False, None)}
+
+
+def test_environment_order_is_natural_not_alphabetical():
+    from flagdrift.diff import environment_sort_key
+
+    names = ["Production", "Staging", "Development", "QA"]
+    assert sorted(names, key=environment_sort_key) == ["Development", "QA", "Staging", "Production"]
+
+
+def test_drift_keeps_the_order_of_the_snapshot():
+    snap = {"Production": {"a": OFF}, "Staging": {"a": ON}}
+    assert list(compute_drift(snap)[0].values) == ["Production", "Staging"]

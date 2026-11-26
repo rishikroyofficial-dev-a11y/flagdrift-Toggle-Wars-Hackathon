@@ -10,14 +10,16 @@ from rich.console import Console
 from rich.table import Table
 
 from .client import DEFAULT_API_URL, AdminClient, FlagsmithAPIError
-from .diff import Drift, FlagValue, build_environment_flags, compute_drift
+from .diff import Drift, FlagValue, build_environment_flags, compute_drift, environment_sort_key
+from .report import to_markdown
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="flagdrift",
         description="Show feature flags that differ between Flagsmith environments.",
-        epilog="Auth: set FLAGSMITH_ADMIN_TOKEN to an Organisation API key.",
+        epilog="Auth: set FLAGSMITH_ADMIN_TOKEN to an Organisation API key. "
+        "Exit codes: 0 no drift, 1 drift found, 2 error.",
     )
     p.add_argument(
         "--project",
@@ -31,10 +33,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=os.getenv("FLAGSMITH_API_URL", DEFAULT_API_URL),
         help=f"Admin API base URL (default: {DEFAULT_API_URL})",
     )
-    p.add_argument("--env", action="append", help="Only compare these environment names (repeatable)")
+    p.add_argument(
+        "--env",
+        action="append",
+        help="Only compare these environments, in this order (repeatable, not case sensitive)",
+    )
     p.add_argument("--ignore", action="append", default=[], help="Ignore a feature by name (repeatable)")
     p.add_argument("--ignore-values", action="store_true", help="Compare enabled state only")
-    p.add_argument("--json", action="store_true", help="Machine-readable output")
+    fmt = p.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true", help="Machine-readable output")
+    fmt.add_argument("--markdown", action="store_true", help="Markdown report (for PR comments)")
     p.add_argument("--no-fail", action="store_true", help="Always exit 0, even when drift is found")
     return p.parse_args(argv)
 
@@ -79,7 +87,8 @@ def to_json(envs: list[str], drifts: list[Drift]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    console = Console(stderr=args.json)  # keep stdout clean for JSON
+    machine_output = args.json or args.markdown
+    console = Console(stderr=machine_output)  # keep stdout clean for JSON / Markdown
 
     token = os.getenv("FLAGSMITH_ADMIN_TOKEN")
     if not token:
@@ -95,12 +104,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         envs = client.list_environments(args.project)
         if args.env:
-            wanted = set(args.env)
-            envs = [e for e in envs if e["name"] in wanted]
-            missing = wanted - {e["name"] for e in envs}
+            order = {name.lower(): i for i, name in enumerate(args.env)}
+            found = {e["name"].lower() for e in envs}
+            missing = [n for n in args.env if n.lower() not in found]
             if missing:
-                console.print(f"[red]Environments not found: {', '.join(sorted(missing))}[/red]")
+                console.print(f"[red]Environments not found: {', '.join(missing)}[/red]")
                 return 2
+            envs = sorted(
+                (e for e in envs if e["name"].lower() in order),
+                key=lambda e: order[e["name"].lower()],
+            )
+        else:
+            envs = sorted(envs, key=lambda e: environment_sort_key(e["name"]))
         if len(envs) < 2:
             console.print("[red]Need at least two environments to compare.[/red]")
             return 2
@@ -119,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         print(to_json(env_names, drifts))
+    elif args.markdown:
+        print(to_markdown(env_names, drifts), end="")
     elif drifts:
         render_table(env_names, drifts, console)
         console.print(f"\n[bold red]{len(drifts)} flag(s) drifted.[/bold red]")

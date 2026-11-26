@@ -69,7 +69,7 @@ def compute_drift(
     ignore_features: Iterable[str] = (),
 ) -> list[Drift]:
     """Return one Drift per feature whose state is not identical in every environment."""
-    envs = list(snapshot)
+    envs = list(snapshot)  # keep the caller's order (the CLI sorts it)
     skip = set(ignore_features)
     features = sorted({f for flags in snapshot.values() for f in flags} - skip)
 
@@ -90,3 +90,16 @@ def compute_drift(
         if reasons:
             drifts.append(Drift(feature=feature, values=values, reasons=reasons))
     return drifts
+
+
+# Display order: dev -> test/qa -> staging (and unknown names) -> pre-prod -> production.
+_ENV_RANKS = (("dev", 0), ("test", 1), ("qa", 1), ("stag", 2), ("pre", 3), ("prod", 4))
+
+
+def environment_sort_key(name: str) -> tuple[int, str]:
+    """Sort key that puts environments in a natural order instead of alphabetical."""
+    lowered = name.lower()
+    for keyword, rank in _ENV_RANKS:
+        if keyword in lowered:
+            return (rank, lowered)
+    return (2, lowered)
