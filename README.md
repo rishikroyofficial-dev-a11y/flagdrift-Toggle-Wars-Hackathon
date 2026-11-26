@@ -111,3 +111,9 @@ flagdrift/
   cli.py      command line interface and table output
 tests/        unit tests for the diff logic
 ```
+
+## Sample Output
+<img width="902" height="207" alt="Screenshot 2026-11-26 204149" src="https://github.com/user-attachments/assets/60f0fae6-30d8-48d3-9ade-94f62ef14c6d" />
+<img width="979" height="195" alt="Screenshot 2026-11-26 204212" src="https://github.com/user-attachments/assets/660bac24-f184-4479-a237-ccb3d3e69c72" />
+<img width="718" height="37" alt="Screenshot 2026-11-26 204311" src="https://github.com/user-attachments/assets/90317fa2-286b-48e1-84ee-d6654258388a" />
+
