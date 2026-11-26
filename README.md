@@ -110,6 +110,8 @@ flagdrift/
   diff.py     drift detection logic
   cli.py      command line interface and table output
 tests/        unit tests for the diff logic
+examples/     GitHub actions workflow
+docs/         screenshots used in this README
 ```
 
 ## Sample Output
