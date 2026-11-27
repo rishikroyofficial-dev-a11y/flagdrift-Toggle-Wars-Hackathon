@@ -6,10 +6,10 @@ Built for Toggle Wars (Track 3: Build on Open Source Flagsmith).
 
 ## The problem
 
-Feature flags are meant to make releases safer, but a flag that is ON in staging and OFF in
-production (or has a different remote-config value) is a classic source of "works on staging" bugs.
-The Flagsmith dashboard shows one environment at a time, so spotting drift means clicking
-through every environment by hand.
+Feature flags are meant to make releases safer, but a flag that is ON in staging and OFF in production 
+(or has a different remote-config value) is a classic source of "works on staging" bugs. Flagsmith's dashboard 
+can compare environments, but it is a manual step: someone has to remember to open it before every release. 
+flagdrift turns that check into something that runs by itself, in the terminal and in CI.
 
 ## What flagdrift does
 
@@ -19,6 +19,13 @@ through every environment by hand.
 - Exits with code `1` when drift is found, so it can **fail a CI job**.
 - Offers `--json` output, `--env` to pick environments, `--ignore` for flags that are meant to
   differ, and `--ignore-values` to compare only ON/OFF.
+
+## Why not just use Flagsmith's Compare page?
+
+Flagsmith's dashboard has a Compare page, and it is the right tool for looking at two environments by hand. 
+flagdrift covers what a page can't: it compares all environments in one table, runs in a terminal or CI without 
+anyone opening a browser, exits non-zero when environments disagree so a pipeline can fail, and can post a Markdown 
+report on pull requests.  
 
 ## How Flagsmith is used
 
